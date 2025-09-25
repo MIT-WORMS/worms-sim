@@ -1,8 +1,3 @@
-# Copyright (c) 2022-2025, The Isaac Lab Project Developers (https://github.com/isaac-sim/IsaacLab/blob/main/CONTRIBUTORS.md).
-# All rights reserved.
-#
-# SPDX-License-Identifier: BSD-3-Clause
-
 import math
 
 import isaaclab.sim as sim_utils
@@ -19,16 +14,12 @@ from isaaclab.utils import configclass
 
 from . import mdp
 
-##
 # Pre-defined configs
-##
 
 from isaaclab_assets.robots.cartpole import CARTPOLE_CFG  # isort:skip
 
 
-##
 # Scene definition
-##
 
 
 @configclass
@@ -51,16 +42,16 @@ class WormsIsaaclabSceneCfg(InteractiveSceneCfg):
     )
 
 
-##
 # MDP settings
-##
 
 
 @configclass
 class ActionsCfg:
     """Action specifications for the MDP."""
 
-    joint_effort = mdp.JointEffortActionCfg(asset_name="robot", joint_names=["slider_to_cart"], scale=100.0)
+    joint_effort = mdp.JointEffortActionCfg(
+        asset_name="robot", joint_names=["slider_to_cart"], scale=100.0
+    )
 
 
 @configclass
@@ -121,7 +112,10 @@ class RewardsCfg:
     pole_pos = RewTerm(
         func=mdp.joint_pos_target_l2,
         weight=-1.0,
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_pole"]), "target": 0.0},
+        params={
+            "asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_pole"]),
+            "target": 0.0,
+        },
     )
     # (4) Shaping tasks: lower cart velocity
     cart_vel = RewTerm(
@@ -146,13 +140,14 @@ class TerminationsCfg:
     # (2) Cart out of bounds
     cart_out_of_bounds = DoneTerm(
         func=mdp.joint_pos_out_of_manual_limit,
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["slider_to_cart"]), "bounds": (-3.0, 3.0)},
+        params={
+            "asset_cfg": SceneEntityCfg("robot", joint_names=["slider_to_cart"]),
+            "bounds": (-3.0, 3.0),
+        },
     )
 
 
-##
 # Environment configuration
-##
 
 
 @configclass
