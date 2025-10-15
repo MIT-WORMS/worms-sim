@@ -1,5 +1,3 @@
-import math
-
 import isaaclab.sim as sim_utils
 from isaaclab.assets import ArticulationCfg, AssetBaseCfg
 from isaaclab.envs import ManagerBasedRLEnvCfg
@@ -16,7 +14,7 @@ from . import mdp
 
 # Pre-defined configs
 
-from isaaclab_assets.robots.cartpole import CARTPOLE_CFG  # isort:skip
+from worms_isaaclab.assets.robots.worm_test import WORM_CFG
 
 
 # Scene definition
@@ -24,7 +22,7 @@ from isaaclab_assets.robots.cartpole import CARTPOLE_CFG  # isort:skip
 
 @configclass
 class WormsIsaaclabSceneCfg(InteractiveSceneCfg):
-    """Configuration for a cart-pole scene."""
+    """Single worm scene."""
 
     # ground plane
     ground = AssetBaseCfg(
@@ -33,7 +31,7 @@ class WormsIsaaclabSceneCfg(InteractiveSceneCfg):
     )
 
     # robot
-    robot: ArticulationCfg = CARTPOLE_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+    robot: ArticulationCfg = WORM_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
 
     # lights
     dome_light = AssetBaseCfg(
@@ -49,8 +47,11 @@ class WormsIsaaclabSceneCfg(InteractiveSceneCfg):
 class ActionsCfg:
     """Action specifications for the MDP."""
 
-    joint_effort = mdp.JointEffortActionCfg(
-        asset_name="robot", joint_names=["slider_to_cart"], scale=100.0
+    arm_action: mdp.JointPositionActionCfg = mdp.JointPositionActionCfg(
+        asset_name="robot",
+        joint_names=[".*"],
+        scale=0.5,
+        use_default_offset=True,
     )
 
 
@@ -79,23 +80,13 @@ class EventCfg:
     """Configuration for events."""
 
     # reset
-    reset_cart_position = EventTerm(
+    reset_joints_position = EventTerm(
         func=mdp.reset_joints_by_offset,
         mode="reset",
         params={
-            "asset_cfg": SceneEntityCfg("robot", joint_names=["slider_to_cart"]),
+            "asset_cfg": SceneEntityCfg("robot"),
             "position_range": (-1.0, 1.0),
             "velocity_range": (-0.5, 0.5),
-        },
-    )
-
-    reset_pole_position = EventTerm(
-        func=mdp.reset_joints_by_offset,
-        mode="reset",
-        params={
-            "asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_pole"]),
-            "position_range": (-0.25 * math.pi, 0.25 * math.pi),
-            "velocity_range": (-0.25 * math.pi, 0.25 * math.pi),
         },
     )
 
@@ -108,26 +99,14 @@ class RewardsCfg:
     alive = RewTerm(func=mdp.is_alive, weight=1.0)
     # (2) Failure penalty
     terminating = RewTerm(func=mdp.is_terminated, weight=-2.0)
-    # (3) Primary task: keep pole upright
+    # (3) Primary task: keep arm upright
     pole_pos = RewTerm(
         func=mdp.joint_pos_target_l2,
         weight=-1.0,
         params={
-            "asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_pole"]),
+            "asset_cfg": SceneEntityCfg("robot", joint_names=[".*"]),
             "target": 0.0,
         },
-    )
-    # (4) Shaping tasks: lower cart velocity
-    cart_vel = RewTerm(
-        func=mdp.joint_vel_l1,
-        weight=-0.01,
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["slider_to_cart"])},
-    )
-    # (5) Shaping tasks: lower pole angular velocity
-    pole_vel = RewTerm(
-        func=mdp.joint_vel_l1,
-        weight=-0.005,
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_pole"])},
     )
 
 
@@ -137,23 +116,15 @@ class TerminationsCfg:
 
     # (1) Time out
     time_out = DoneTerm(func=mdp.time_out, time_out=True)
-    # (2) Cart out of bounds
-    cart_out_of_bounds = DoneTerm(
-        func=mdp.joint_pos_out_of_manual_limit,
-        params={
-            "asset_cfg": SceneEntityCfg("robot", joint_names=["slider_to_cart"]),
-            "bounds": (-3.0, 3.0),
-        },
-    )
 
 
 # Environment configuration
 
 
 @configclass
-class WormsIsaaclabEnvCfg(ManagerBasedRLEnvCfg):
+class TestSingleWormEnvCfg(ManagerBasedRLEnvCfg):
     # Scene settings
-    scene: WormsIsaaclabSceneCfg = WormsIsaaclabSceneCfg(num_envs=4096, env_spacing=4.0)
+    scene: WormsIsaaclabSceneCfg = WormsIsaaclabSceneCfg(num_envs=1, env_spacing=4.0)
     # Basic settings
     observations: ObservationsCfg = ObservationsCfg()
     actions: ActionsCfg = ActionsCfg()
